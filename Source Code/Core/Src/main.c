@@ -59,16 +59,29 @@ static void MX_TIM2_Init(void);
 
 /* USER CODE END 0 */
 
-/**
-  * @brief  The application entry point.
-  * @retval int
-  */
-
 const int MAX_LED = 4;
 int hour = 15, minute = 8, second = 50;
 int index_led = 0;
 int led_buffer[4] = {1,2,3,4};
 int pin7SEG[4] = {EN0_Pin, EN1_Pin, EN2_Pin, EN3_Pin};
+
+int timer0_counter = 0;
+int timer0_flag = 0;
+int TIMER_CYCLE = 10; // vì Timer2 ngắt mỗi 10ms
+
+void setTimer0(int duration) {
+	timer0_counter = duration / TIMER_CYCLE;
+	timer0_flag = 0;
+}
+
+void timer_run() {
+	if(timer0_counter > 0) {
+		timer0_counter--;
+		if(timer0_counter <= 0) {
+			timer0_flag = 1;
+		}
+	}
+}
 
 void display7SEG(int num)
 {
@@ -102,9 +115,17 @@ void clearEnable(){
 	HAL_GPIO_WritePin(EN3_GPIO_Port, EN3_Pin, 1);
 }
 
+void updateClockBuffer() {
+    led_buffer[0] = hour / 10;
+    led_buffer[1] = hour % 10;
+    led_buffer[2] = minute / 10;
+    led_buffer[3] = minute % 10;
+}
+
 void update7SEG(int index) {
 	clearLed();
 	clearEnable();
+	updateClockBuffer();
 	switch(index) {
 	 // Display the first 7 SEG with led_buffer [0]
 	  case 0: {
@@ -133,23 +154,18 @@ void update7SEG(int index) {
 	}
 }
 
-void updateClockBuffer() {
-    led_buffer[0] = hour / 10;
-    led_buffer[1] = hour % 10;
-    led_buffer[2] = minute / 10;
-    led_buffer[3] = minute % 10;
-}
 
 int countDOT = 100;
 int countLed = 25;
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
-	if(countDOT <= 0) {
+	timer_run();
+	if(countDOT == 0) {
 		HAL_GPIO_TogglePin(LED_RED_GPIO_Port, LED_RED_Pin);
 		HAL_GPIO_TogglePin(DOT_GPIO_Port, DOT_Pin);
 		countDOT = 100;
 	}
-	if(countLed <= 0) {
+	if(countLed == 0) {
 		update7SEG(index_led);
 		index_led++;
 		if(index_led >= 4) index_led = 0;
@@ -158,7 +174,12 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 	countDOT--;
 	countLed--;
 }
+/* USER CODE END 0 */
 
+/**
+  * @brief  The application entry point.
+  * @retval int
+  */
 
 int main(void)
 {
@@ -188,32 +209,37 @@ int main(void)
   /* USER CODE BEGIN 2 */
   HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
-
+  setTimer0(1000);
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    /* USER CODE END WHILE */
+	  if(timer0_flag == 1) {
+	  		  timer0_flag = 0;  // reset flag
+	  		  setTimer0(1000);  // set lại timer 1s
 
-    /* USER CODE BEGIN 3 */
 	  second++;
-	  if (second >= 60){
-		  second = 0;
-		  minute++;
-	  }
-	  if(minute >= 60){
-		  minute = 0;
-		  hour++;
-	  }
-	  if(hour >= 24){
-		  hour = 0;
-	  }
-	  updateClockBuffer();
-	  HAL_Delay(1000);
+	  	  if (second >= 60){
+	  		  second = 0;
+	  		  minute++;
+	  	  }
+	  	  if(minute >= 60){
+	  		  minute = 0;
+	  		  hour++;
+	  	  }
+	  	  if(hour >= 24){
+	  		  hour = 0;
+	  	  }
+	  	  updateClockBuffer();
 
+    /* USER CODE END WHILE */
+	  }
+    /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
 }
+
+
 
 /**
   * @brief System Clock Configuration
