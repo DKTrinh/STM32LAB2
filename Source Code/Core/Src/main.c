@@ -101,8 +101,8 @@ int main(void)
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
-}
-const int MAX_LED = 4;
+}const int MAX_LED = 4;
+
 int index_led = 0;
 int led_buffer[4] = {1,2,3,4};
 int pin7SEG[4] = {EN0_Pin, EN1_Pin, EN2_Pin, EN3_Pin};
@@ -174,17 +174,18 @@ int counter = 100;
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
 	counter--;
-	if(counter == 50 || counter == 0){
+	if(counter % 25 == 0) {
 		update7SEG(index_led++);
 		if(index_led >= 4) index_led = 0;
-
-		if (counter <= 0) {
-			counter = 100;
-			HAL_GPIO_TogglePin(LED_RED_GPIO_Port, LED_RED_Pin);
-			HAL_GPIO_TogglePin(DOT_GPIO_Port, DOT_Pin);
-		}
 	}
+	if(counter == 0) {
+		counter = 100;
+		HAL_GPIO_TogglePin(LED_RED_GPIO_Port, LED_RED_Pin);
+		HAL_GPIO_TogglePin(DOT_GPIO_Port, DOT_Pin);
+	}
+
 }
+
 
 /**
   * @brief System Clock Configuration
