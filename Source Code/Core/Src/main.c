@@ -58,7 +58,7 @@ static void MX_TIM2_Init(void);
 /* USER CODE BEGIN 0 */
 
 const int MAX_LED = 4;
-int hour = 15, minute = 8, second = 50;
+int hour = 23, minute = 59, second = 55;
 int index_led = 0;
 int led_buffer[4] = {1,2,3,4};
 int pin7SEG[4] = {EN0_Pin, EN1_Pin, EN2_Pin, EN3_Pin};
@@ -108,13 +108,13 @@ void clearEnable(){
 	HAL_GPIO_WritePin(EN3_GPIO_Port, EN3_Pin, 1);
 }
 
-
 void updateClockBuffer() {
     led_buffer[0] = hour / 10;
     led_buffer[1] = hour % 10;
     led_buffer[2] = minute / 10;
     led_buffer[3] = minute % 10;
 }
+
 
 void update7SEG(int index) {
 	clearLed();
@@ -150,16 +150,9 @@ void update7SEG(int index) {
 
 
 int countDOT = 100;
-int countLed = 25;
+int countLed = 5;
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
-	if(countLed <= 0) {
-			update7SEG(index_led);
-			index_led++;
-			if(index_led >= 4) index_led = 0;
-			countLed = 25;
-		}
-		countLed--;
 		timerRun();
 }
 /* USER CODE END 0 */
@@ -198,39 +191,49 @@ int main(void)
   HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
   setTimer1(1000);
+  setTimer2(50);
   setTimer3(1000);
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  if(timer1_flag == 1) {
+	  // LED BLINK AND DOT
+	  	  if(timer1_flag == 1) {
 	  		HAL_GPIO_TogglePin(LED_RED_GPIO_Port, LED_RED_Pin);
 	  		HAL_GPIO_TogglePin(DOT_GPIO_Port, DOT_Pin);
 	  		setTimer1(1000);
 	  	  }
+	  	  // UPDATE LED7SEG
+	  	  if(timer2_flag == 1) {
+	  		update7SEG(index_led);
+	  		index_led++;
+	  		if(index_led >= 4) index_led = 0;
+	  		setTimer2(50);
+	  	  }
 	  	  // UPDATE TIME
-	  if(timer3_flag == 1) {
-	  second++;
-	  	  if (second >= 60){
-	  		  second = 0;
-	  		  minute++;
+	  	  if(timer3_flag == 1) {
+	  		  second++;
+	  		  if (second >= 60){
+	  			  second = 0;
+	  			  minute++;
+	  		  }
+	  		  if(minute >= 60){
+	  			  minute = 0;
+	  			  hour++;
+	  		  }
+	  		  if(hour >= 24){
+	  			  hour = 0;
+	  		  }
+	  		  updateClockBuffer();
+	  		  setTimer3(1000);
 	  	  }
-	  	  if(minute >= 60){
-	  		  minute = 0;
-	  		  hour++;
-	  	  }
-	  	  if(hour >= 24){
-	  		  hour = 0;
-	  	  }
-	  	  updateClockBuffer();
-	  	setTimer3(1000);
-	  }
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
 }
+
 
 /**
   * @brief System Clock Configuration
