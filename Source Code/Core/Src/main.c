@@ -22,7 +22,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "software_timer.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -57,8 +57,6 @@ static void MX_TIM2_Init(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
-/* USER CODE END 0 */
-
 const int MAX_LED = 4;
 int hour = 15, minute = 8, second = 50;
 int index_led = 0;
@@ -67,12 +65,7 @@ int pin7SEG[4] = {EN0_Pin, EN1_Pin, EN2_Pin, EN3_Pin};
 
 int timer0_counter = 0;
 int timer0_flag = 0;
-int TIMER_CYCLE = 10; // vì Timer2 ngắt mỗi 10ms
 
-void setTimer0(int duration) {
-	timer0_counter = duration / TIMER_CYCLE;
-	timer0_flag = 0;
-}
 
 void timer_run() {
 	if(timer0_counter > 0) {
@@ -114,6 +107,7 @@ void clearEnable(){
 	HAL_GPIO_WritePin(EN2_GPIO_Port, EN2_Pin, 1);
 	HAL_GPIO_WritePin(EN3_GPIO_Port, EN3_Pin, 1);
 }
+
 
 void updateClockBuffer() {
     led_buffer[0] = hour / 10;
@@ -159,20 +153,14 @@ int countDOT = 100;
 int countLed = 25;
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
-	timer_run();
-	if(countDOT == 0) {
-		HAL_GPIO_TogglePin(LED_RED_GPIO_Port, LED_RED_Pin);
-		HAL_GPIO_TogglePin(DOT_GPIO_Port, DOT_Pin);
-		countDOT = 100;
-	}
-	if(countLed == 0) {
-		update7SEG(index_led);
-		index_led++;
-		if(index_led >= 4) index_led = 0;
-		countLed = 25;
-	}
-	countDOT--;
-	countLed--;
+	if(countLed <= 0) {
+			update7SEG(index_led);
+			index_led++;
+			if(index_led >= 4) index_led = 0;
+			countLed = 25;
+		}
+		countLed--;
+		timerRun();
 }
 /* USER CODE END 0 */
 
@@ -209,15 +197,19 @@ int main(void)
   /* USER CODE BEGIN 2 */
   HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
-  setTimer0(1000);
+  setTimer1(1000);
+  setTimer3(1000);
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  if(timer0_flag == 1) {
-	  		  timer0_flag = 0;  // reset flag
-	  		  setTimer0(1000);  // set lại timer 1s
-
+	  if(timer1_flag == 1) {
+	  		HAL_GPIO_TogglePin(LED_RED_GPIO_Port, LED_RED_Pin);
+	  		HAL_GPIO_TogglePin(DOT_GPIO_Port, DOT_Pin);
+	  		setTimer1(1000);
+	  	  }
+	  	  // UPDATE TIME
+	  if(timer3_flag == 1) {
 	  second++;
 	  	  if (second >= 60){
 	  		  second = 0;
@@ -231,15 +223,14 @@ int main(void)
 	  		  hour = 0;
 	  	  }
 	  	  updateClockBuffer();
-
-    /* USER CODE END WHILE */
+	  	setTimer3(1000);
 	  }
+    /* USER CODE END WHILE */
+
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
 }
-
-
 
 /**
   * @brief System Clock Configuration
