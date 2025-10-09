@@ -56,23 +56,14 @@ static void MX_TIM2_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-const int MAX_LED = 4;
 const int MAX_LED_MATRIX = 8;
 int counter = 25;
 int index_led = 0;
 int index_led_matrix = 0;
-
-uint8_t matrix_buffer[8] = {
-    0b11111111, // Cột 0
-    0b11111111, // Cột 1
-    0b10000011, // Cột 2
-    0b11101101, // Cột 3
-    0b11101101, // Cột 4
-    0b10000011, // Cột 5
-    0b11111111, // Cột 6
-    0b11111111  // Cột 7
-};
-int led_buffer[4] = {1,2,3,4};
+int matrix_shift_flag = 0;
+uint8_t shift = 0;
+uint8_t matrix_buffer[8] = {0xC7,0x93,0x39,0x01,0x01,0x39,0x39,0x39};
+int led_buffer[4] = {1,5,0,8};
 
 int hour = 15, minute = 8, second = 57;
 int pinControll7SEG[4] = {EN0_Pin, EN1_Pin, EN2_Pin, EN3_Pin};
@@ -110,6 +101,7 @@ void updateClockBuffer() {
     led_buffer[3] = minute % 10;
 }
 
+
 void update7SEG(int index) {
 	clearLed();
 	clearEnable();
@@ -142,8 +134,6 @@ void update7SEG(int index) {
 	}
 }
 
-
-
 void setCol(uint8_t val){
 	HAL_GPIO_WritePin(ENM0_GPIO_Port, ENM0_Pin, ((val>>7)&0x01));
 	HAL_GPIO_WritePin(ENM1_GPIO_Port, ENM1_Pin, ((val>>6)&0x01));
@@ -165,69 +155,47 @@ void setMatrix(void){
 	HAL_GPIO_WritePin(ROW6_GPIO_Port, ROW6_Pin, SET);
 	HAL_GPIO_WritePin(ROW7_GPIO_Port, ROW7_Pin, SET);
 }
-void setRow(uint8_t val) {
-    HAL_GPIO_WritePin(ROW0_GPIO_Port, ROW0_Pin, ((val >> 0) & 0x01));
-    HAL_GPIO_WritePin(ROW1_GPIO_Port, ROW1_Pin, ((val >> 1) & 0x01));
-    HAL_GPIO_WritePin(ROW2_GPIO_Port, ROW2_Pin, ((val >> 2) & 0x01));
-    HAL_GPIO_WritePin(ROW3_GPIO_Port, ROW3_Pin, ((val >> 3) & 0x01));
-    HAL_GPIO_WritePin(ROW4_GPIO_Port, ROW4_Pin, ((val >> 4) & 0x01));
-    HAL_GPIO_WritePin(ROW5_GPIO_Port, ROW5_Pin, ((val >> 5) & 0x01));
-    HAL_GPIO_WritePin(ROW6_GPIO_Port, ROW6_Pin, ((val >> 6) & 0x01));
-    HAL_GPIO_WritePin(ROW7_GPIO_Port, ROW7_Pin, ((val >> 7) & 0x01));
+
+void updateLEDMatrix(uint8_t index, uint8_t shift){
+	setMatrix();
+	uint8_t matrix_buffer_shift = (matrix_buffer[index] << shift) | (matrix_buffer[index] >> (8-shift));
+	switch (index){
+	case 0:
+		setCol(matrix_buffer_shift);
+		HAL_GPIO_WritePin(ROW0_GPIO_Port, ROW0_Pin, RESET);
+		break;
+	case 1:
+		setCol(matrix_buffer_shift);
+		HAL_GPIO_WritePin(ROW1_GPIO_Port, ROW1_Pin, RESET);
+		break;
+	case 2:
+		setCol(matrix_buffer_shift);
+		HAL_GPIO_WritePin(ROW2_GPIO_Port, ROW2_Pin, RESET);
+		break;
+	case 3:
+		setCol(matrix_buffer_shift);
+		HAL_GPIO_WritePin(ROW3_GPIO_Port, ROW3_Pin, RESET);
+		break;
+	case 4:
+		setCol(matrix_buffer_shift);
+		HAL_GPIO_WritePin(ROW4_GPIO_Port, ROW4_Pin, RESET);
+		break;
+	case 5:
+		setCol(matrix_buffer_shift);
+		HAL_GPIO_WritePin(ROW5_GPIO_Port, ROW5_Pin, RESET);
+		break;
+	case 6:
+		setCol(matrix_buffer_shift);
+		HAL_GPIO_WritePin(ROW6_GPIO_Port, ROW6_Pin, RESET);
+		break;
+	case 7:
+		setCol(matrix_buffer_shift);
+		HAL_GPIO_WritePin(ROW7_GPIO_Port, ROW7_Pin, RESET);
+		break;
+	default:
+		break;
+	}
 }
-
-void clearCol(void) {
-    HAL_GPIO_WritePin(ENM0_GPIO_Port, ENM0_Pin, SET);
-    HAL_GPIO_WritePin(ENM1_GPIO_Port, ENM1_Pin, SET);
-    HAL_GPIO_WritePin(ENM2_GPIO_Port, ENM2_Pin, SET);
-    HAL_GPIO_WritePin(ENM3_GPIO_Port, ENM3_Pin, SET);
-    HAL_GPIO_WritePin(ENM4_GPIO_Port, ENM4_Pin, SET);
-    HAL_GPIO_WritePin(ENM5_GPIO_Port, ENM5_Pin, SET);
-    HAL_GPIO_WritePin(ENM6_GPIO_Port, ENM6_Pin, SET);
-    HAL_GPIO_WritePin(ENM7_GPIO_Port, ENM7_Pin, SET);
-}
-
-void updateLEDMatrix(uint8_t index) {
-    clearCol();
-    switch(index) {
-        case 0:
-            setRow(matrix_buffer[0]);
-            HAL_GPIO_WritePin(ENM0_GPIO_Port, ENM0_Pin, RESET);
-            break;
-        case 1:
-            setRow(matrix_buffer[1]);
-            HAL_GPIO_WritePin(ENM1_GPIO_Port, ENM1_Pin, RESET);
-            break;
-        case 2:
-            setRow(matrix_buffer[2]);
-            HAL_GPIO_WritePin(ENM2_GPIO_Port, ENM2_Pin, RESET);
-            break;
-        case 3:
-            setRow(matrix_buffer[3]);
-            HAL_GPIO_WritePin(ENM3_GPIO_Port, ENM3_Pin, RESET);
-            break;
-        case 4:
-            setRow(matrix_buffer[4]);
-            HAL_GPIO_WritePin(ENM4_GPIO_Port, ENM4_Pin, RESET);
-            break;
-        case 5:
-            setRow(matrix_buffer[5]);
-            HAL_GPIO_WritePin(ENM5_GPIO_Port, ENM5_Pin, RESET);
-            break;
-        case 6:
-            setRow(matrix_buffer[6]);
-            HAL_GPIO_WritePin(ENM6_GPIO_Port, ENM6_Pin, RESET);
-            break;
-        case 7:
-            setRow(matrix_buffer[7]);
-            HAL_GPIO_WritePin(ENM7_GPIO_Port, ENM7_Pin, RESET);
-            break;
-        default:
-            break;
-    }
-}
-
-
 /* USER CODE END 0 */
 
 /**
@@ -265,55 +233,62 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+
   setTimer1(1000);
-    setTimer2(10);
-    setTimer3(1000);
-    while (1)
-    {
-  	  // LED BLINK AND DOT
-  	  if(timer1_flag == 1) {
-  		HAL_GPIO_TogglePin(LED_RED_GPIO_Port, LED_RED_Pin);
-  		HAL_GPIO_TogglePin(DOT_GPIO_Port, DOT_Pin);
-  		setTimer1(1000);
-  	  }
-  	  // UPDATE LED7SEG & LED MATRIX
-  	  if(timer2_flag == 1) {
-  		  counter--;
-  		  if(counter<=0){
-  		update7SEG(index_led);
-  		index_led++;
-  		if(index_led >= 4) index_led = 0;
+  setTimer2(10);
+  setTimer3(1000);
+  while (1)
+  {
+	  // LED BLINK AND DOT
 
-  		counter = 25;
-  		  }
-  		updateLEDMatrix(index_led_matrix);
-  		  		index_led_matrix++;
-  		  		if(index_led_matrix >= 8) index_led_matrix = 0;
-  		setTimer2(10);
-  	  }
-  	  // UPDATE TIME
-  	  if(timer3_flag == 1) {
-  		  second++;
-  		  if (second >= 60){
-  			  second = 0;
-  			  minute++;
-  		  }
-  		  if(minute >= 60){
-  			  minute = 0;
-  			  hour++;
-  		  }
-  		  if(hour >= 24){
-  			  hour = 0;
-  		  }
-  		  updateClockBuffer();
-  		  setTimer3(1000);
-  	  }
-      /* USER CODE END WHILE */
+	  if(timer1_flag == 1) {
+		HAL_GPIO_TogglePin(LED_RED_GPIO_Port, LED_RED_Pin);
+		HAL_GPIO_TogglePin(DOT_GPIO_Port, DOT_Pin);
+		setTimer1(1000);
+	  }
+	  // UPDATE LED7SEG & LED MATRIX
+	  if(timer2_flag == 1) {
+		  --counter;
+		  if(counter <= 0){
+		update7SEG(index_led);
+		index_led++;
+		if(index_led >= 4) index_led = 0;
+		counter = 25;
+		  }
 
-      /* USER CODE BEGIN 3 */
-    }
-    /* USER CODE END 3 */
+		updateLEDMatrix(index_led_matrix, shift);
+		index_led_matrix++;
+		if(index_led_matrix >= 8) {
+			index_led_matrix = 0;
+			shift++;
+			if(shift >= 8) shift = 0;
+		}
+
+		setTimer2(10);
+	  }
+	  // UPDATE TIME
+	  if(timer3_flag == 1) {
+		  second++;
+		  if (second >= 60){
+			  second = 0;
+			  minute++;
+		  }
+		  if(minute >= 60){
+			  minute = 0;
+			  hour++;
+		  }
+		  if(hour >= 24){
+			  hour = 0;
+		  }
+		  updateClockBuffer();
+		  setTimer3(1000);
+	  }
+    /* USER CODE END WHILE */
+
+    /* USER CODE BEGIN 3 */
   }
+  /* USER CODE END 3 */
+}
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
